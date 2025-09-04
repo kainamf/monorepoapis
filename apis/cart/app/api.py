@@ -15,7 +15,7 @@ def get_db():
 # CRUD Cupom
 @router.post("/coupons", response_model=schemas.CouponRead)
 def create_coupon(coupon: schemas.CouponCreate, db: Session = Depends(get_db)):
-    db_coupon = models.Coupon(**coupon.dict())
+    db_coupon = models.Coupon(**coupon.model_dump())
     db.add(db_coupon)
     db.commit()
     db.refresh(db_coupon)
@@ -72,7 +72,7 @@ def get_db():
 # CRUD Produto
 @router.post("/products", response_model=schemas.ProductRead)
 def create_product(product: schemas.ProductCreate, db: Session = Depends(get_db)):
-    db_product = models.Product(**product.dict())
+    db_product = models.Product(**product.model_dump())
     db.add(db_product)
     db.commit()
     db.refresh(db_product)
@@ -94,7 +94,7 @@ def update_product(product_id: int, product: schemas.ProductCreate, db: Session 
     db_product = db.query(models.Product).filter(models.Product.id == product_id).first()
     if not db_product:
         raise HTTPException(status_code=404, detail="Produto não encontrado")
-    for key, value in product.dict().items():
+    for key, value in product.model_dump().items():
         setattr(db_product, key, value)
     db.commit()
     db.refresh(db_product)

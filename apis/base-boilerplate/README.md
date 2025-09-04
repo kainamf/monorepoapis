@@ -5,12 +5,24 @@ Boilerplate para APIs FastAPI com SQLAlchemy, Alembic, Pydantic, Docker, pytest 
 
 ## Passos para rodar o projeto
 
-### 1. Instale as dependências
+
+### 1. Instalação automática (recomendado para iniciantes)
+No terminal, execute:
+```bash
+chmod +x setup.sh
+./setup.sh
+```
+
+### 2. Instalação manual (opcional)
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
-pip install fastapi sqlalchemy alembic pydantic pytest httpx pytest-asyncio uvicorn
+pip install fastapi sqlalchemy alembic pydantic pytest httpx pytest-asyncio uvicorn passlib[bcrypt] python-jose
+```
+### 3. Execute as migrações do banco
+```bash
+PYTHONPATH=$(pwd) alembic upgrade head
 ```
 
 ### 2. Execute as migrações do banco
@@ -18,22 +30,44 @@ pip install fastapi sqlalchemy alembic pydantic pytest httpx pytest-asyncio uvic
 PYTHONPATH=$(pwd) alembic upgrade head
 ```
 
-### 3. Rode a aplicação localmente
+### 4. Rode a aplicação localmente
 ```bash
 make run
 ```
 
-### 4. Rode os testes
+### 5. Rode os testes
 ```bash
 PYTHONPATH=$(pwd) .venv/bin/pytest tests/
 ```
 
-### 5. Rode com Docker
+### 6. Rode com Docker
 ```bash
 docker-compose up --build
 ```
 
-### 6. Exemplos de request
+### 7. Exemplos de request
+
+---
+
+## Testes automatizados
+Os testes cobrem:
+- Registro de usuário
+- Login
+- Acesso protegido (/me)
+- Redefinição de senha
+- Casos de erro: acesso negado, login errado, registro duplicado, token inválido
+
+Para rodar os testes e ver as mensagens amigáveis:
+```bash
+PYTHONPATH=$(pwd) .venv/bin/pytest -s tests/
+```
+
+---
+
+## Dúvidas comuns
+- Se aparecer erro de permissão, rode: `chmod +x setup.sh`
+- Se faltar alguma dependência, execute o `setup.sh` novamente.
+- Para rodar tudo do zero, basta seguir os passos acima!
 ```bash
 curl http://localhost:8000/
 ```

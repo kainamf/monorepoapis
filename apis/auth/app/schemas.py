@@ -1,5 +1,8 @@
-from pydantic import BaseModel, EmailStr
-from typing import Optional
+from pydantic import BaseModel, EmailStr, ConfigDict
+from pydantic import BaseModel, EmailStr, field_serializer
+from pydantic import ConfigDict
+from typing import Optional, ClassVar
+from datetime import datetime
 
 class UserBase(BaseModel):
     name: str
@@ -12,13 +15,14 @@ class UserLogin(BaseModel):
     email: EmailStr
     password: str
 
+
+from pydantic import field_serializer
 class UserRead(UserBase):
+    model_config: ClassVar = ConfigDict(from_attributes=True)
     id: int
     role: str
-    created_at: Optional[str]
+    created_at: datetime | None
 
-    class Config:
-        orm_mode = True
 
 class Token(BaseModel):
     access_token: str

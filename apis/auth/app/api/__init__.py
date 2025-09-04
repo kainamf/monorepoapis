@@ -48,7 +48,7 @@ def authenticate_user(db: Session, email: str, password: str):
 @router.post("/register", response_model=schemas.UserRead)
 def register(user: schemas.UserCreate, db: Session = Depends(get_db)):
     if get_user_by_email(db, user.email):
-        raise HTTPException(status_code=400, detail="Email já cadastrado")
+        raise HTTPException(status_code=400, detail="E-mail já cadastrado. Por favor, utilize outro.")
     hashed_password = get_password_hash(user.password)
     db_user = models.User(name=user.name, email=user.email, hashed_password=hashed_password)
     db.add(db_user)
@@ -63,9 +63,9 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     db.add(models.LoginAttempt(email=form_data.username, success=success))
     db.commit()
     if not user:
-        raise HTTPException(status_code=401, detail="Credenciais inválidas")
+        raise HTTPException(status_code=401, detail="Credenciais inválidas. Verifique seu e-mail e senha.")
     access_token = create_access_token({"sub": str(user.id), "email": user.email, "role": user.role})
-    return {"access_token": access_token, "token_type": "bearer"}
+    return {"access_token": access_token, "token_type": "bearer", "mensagem": "Login realizado com sucesso! Bem-vindo(a), {}.".format(user.name)}
 
 @router.get("/me", response_model=schemas.UserRead)
 def read_me(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
@@ -73,10 +73,10 @@ def read_me(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         user_id = int(payload.get("sub"))
     except JWTError:
-        raise HTTPException(status_code=401, detail="Token inválido")
+        raise HTTPException(status_code=401, detail="Token inválido. Faça login novamente.")
     user = db.query(models.User).filter(models.User.id == user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     return user
 
 @router.get("/admin", response_model=schemas.UserRead)
@@ -87,26 +87,26 @@ def admin_only(user=Depends(require_admin)):
 def password_reset_request(data: schemas.PasswordResetRequest, db: Session = Depends(get_db)):
     user = get_user_by_email(db, data.email)
     if not user:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado para o e-mail informado.")
     token = str(uuid.uuid4())
     expires_at = datetime.utcnow() + timedelta(hours=1)
     reset_token = models.PasswordResetToken(user_id=user.id, token=token, expires_at=expires_at)
     db.add(reset_token)
     db.commit()
-    return {"reset_token": token, "expires_at": expires_at.isoformat()}
+    return {"reset_token": token, "expires_at": expires_at.isoformat(), "mensagem": "Solicitação de redefinição enviada! Verifique seu e-mail para o link de redefinição."}
 
 @router.post("/password-reset-confirm")
 def password_reset_confirm(data: schemas.PasswordResetConfirm, db: Session = Depends(get_db)):
     reset_token = db.query(models.PasswordResetToken).filter(models.PasswordResetToken.token == data.token).first()
     if not reset_token or reset_token.expires_at < datetime.utcnow():
-        raise HTTPException(status_code=400, detail="Token inválido ou expirado")
+        raise HTTPException(status_code=400, detail="Token inválido ou expirado. Solicite uma nova redefinição.")
     user = db.query(models.User).filter(models.User.id == reset_token.user_id).first()
     if not user:
-        raise HTTPException(status_code=404, detail="Usuário não encontrado")
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     user.hashed_password = get_password_hash(data.new_password)
     db.delete(reset_token)
     db.commit()
-    return {"msg": "Senha redefinida com sucesso"}
+    return {"mensagem": "Senha redefinida com sucesso! Você já pode fazer login com a nova senha."}
 
 @router.get("/login-attempts", response_model=list[schemas.LoginAttemptRead])
 def get_login_attempts(email: str, db: Session = Depends(get_db)):

@@ -2,40 +2,45 @@
 
 Boilerplate para APIs FastAPI com SQLAlchemy, Alembic, Pydantic, Docker, pytest e CI/CD.
 
-## Como rodar localmente
 
+## Passos para rodar o projeto
+
+### 1. Instale as dependências
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install --upgrade pip
+pip install fastapi sqlalchemy alembic pydantic pytest httpx pytest-asyncio uvicorn
+```
+
+### 2. Execute as migrações do banco
+```bash
+PYTHONPATH=$(pwd) alembic upgrade head
+```
+
+### 3. Rode a aplicação localmente
 ```bash
 make run
 ```
 
-## Como rodar os testes
-
+### 4. Rode os testes
 ```bash
-make test
+PYTHONPATH=$(pwd) .venv/bin/pytest tests/
 ```
 
-## Como rodar com Docker
-
+### 5. Rode com Docker
 ```bash
 docker-compose up --build
 ```
 
-## Como aplicar migrações
-
-```bash
-make migrate
-```
-
-## Exemplos de request
-
+### 6. Exemplos de request
 ```bash
 curl http://localhost:8000/
 ```
 
-## Documentação automática
-
+### 7. Documentação automática
 Acesse [http://localhost:8000/docs](http://localhost:8000/docs)
 
-## Status CI
+### 8. Status CI
 
 ![CI](https://github.com/kainamf/monorepoapis/actions/workflows/ci.yml/badge.svg)

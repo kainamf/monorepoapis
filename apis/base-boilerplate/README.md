@@ -20,15 +20,7 @@ source .venv/bin/activate
 pip install --upgrade pip
 pip install fastapi sqlalchemy alembic pydantic pytest httpx pytest-asyncio uvicorn passlib[bcrypt] python-jose
 ```
-### 3. Execute as migrações do banco
-```bash
-PYTHONPATH=$(pwd) alembic upgrade head
-```
 
-### 2. Execute as migrações do banco
-```bash
-PYTHONPATH=$(pwd) alembic upgrade head
-```
 
 ### 4. Rode a aplicação localmente
 ```bash

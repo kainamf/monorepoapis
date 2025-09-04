@@ -4,7 +4,7 @@ from app.db import SessionLocal
 from app import models, schemas
 from passlib.context import CryptContext
 from jose import jwt, JWTError
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, UTC
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from app.core.security import require_admin
 import uuid
@@ -32,7 +32,7 @@ def get_password_hash(password):
 
 def create_access_token(data: dict, expires_delta: timedelta = None):
     to_encode = data.copy()
-    expire = datetime.utcnow() + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
+    expire = datetime.now(UTC) + (expires_delta or timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES))
     to_encode.update({"exp": expire})
     return jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
 
@@ -105,7 +105,7 @@ def password_reset_request(data: schemas.PasswordResetRequest, db: Session = Dep
     if not user:
         raise HTTPException(status_code=404, detail="Usuário não encontrado para o e-mail informado.")
     token = str(uuid.uuid4())
-    expires_at = datetime.utcnow() + timedelta(hours=1)
+    expires_at = datetime.now(UTC) + timedelta(hours=1)
     reset_token = models.PasswordResetToken(user_id=user.id, token=token, expires_at=expires_at)
     db.add(reset_token)
     db.commit()
@@ -114,7 +114,12 @@ def password_reset_request(data: schemas.PasswordResetRequest, db: Session = Dep
 @router.post("/password-reset-confirm")
 def password_reset_confirm(data: schemas.PasswordResetConfirm, db: Session = Depends(get_db)):
     reset_token = db.query(models.PasswordResetToken).filter(models.PasswordResetToken.token == data.token).first()
-    if not reset_token or reset_token.expires_at < datetime.utcnow():
+    expires_at = reset_token.expires_at
+    # Se o expires_at for naive, torna aware em UTC
+    if expires_at.tzinfo is None or expires_at.tzinfo.utcoffset(expires_at) is None:
+        from datetime import timezone
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if not reset_token or expires_at < datetime.now(UTC):
         raise HTTPException(status_code=400, detail="Token inválido ou expirado. Solicite uma nova redefinição.")
     user = db.query(models.User).filter(models.User.id == reset_token.user_id).first()
     if not user:

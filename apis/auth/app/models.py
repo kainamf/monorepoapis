@@ -1,7 +1,7 @@
 from sqlalchemy import Column, Integer, String, DateTime, Boolean, ForeignKey
 from sqlalchemy.orm import relationship
 from app.db import Base
-import datetime
+from datetime import datetime, UTC
 
 class User(Base):
     __tablename__ = "users"
@@ -10,7 +10,7 @@ class User(Base):
     email = Column(String, unique=True, index=True, nullable=False)
     hashed_password = Column(String, nullable=False)
     role = Column(String, default="user", nullable=False)  # 'user' ou 'admin'
-    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    created_at = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     login_attempts = relationship("LoginAttempt", back_populates="user")
     reset_tokens = relationship("PasswordResetToken", back_populates="user")
 
@@ -19,7 +19,7 @@ class LoginAttempt(Base):
     id = Column(Integer, primary_key=True, index=True)
     email = Column(String, index=True)
     success = Column(Boolean)  # True para sucesso, False para falha
-    timestamp = Column(DateTime, default=datetime.datetime.utcnow)
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))
     user_id = Column(Integer, ForeignKey("users.id"))
     user = relationship("User", back_populates="login_attempts")
 
@@ -28,5 +28,5 @@ class PasswordResetToken(Base):
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"))
     token = Column(String, unique=True, index=True)
-    expires_at = Column(DateTime)
+    expires_at = Column(DateTime(timezone=True))
     user = relationship("User", back_populates="reset_tokens")

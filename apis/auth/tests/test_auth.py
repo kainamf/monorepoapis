@@ -101,3 +101,20 @@ def test_access_with_invalid_token():
     response = client.get("/me", headers={"Authorization": "Bearer token_invalido"})
     assert response.status_code == 401, f"Token inválido deveria retornar 401: {response.text}"
     print("Acesso negado corretamente com token inválido!")
+
+def test_change_password():
+    print("Testando alteração de senha autenticada...")
+    client.post("/register", json={"name": "Test", "email": "changepass@example.com", "password": "senhaantiga"})
+    response = client.post("/login", data={"username": "changepass@example.com", "password": "senhaantiga"})
+    token = response.json()["access_token"]
+    # Tenta alterar senha com senha antiga correta
+    response = client.post("/change-password", json={"old_password": "senhaantiga", "new_password": "senhanova"}, headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 200, f"Falha ao alterar senha: {response.text}"
+    print(response.json()["mensagem"])
+    # Tenta login com senha antiga (deve falhar)
+    response = client.post("/login", data={"username": "changepass@example.com", "password": "senhaantiga"})
+    assert response.status_code == 401, "Login com senha antiga deveria falhar!"
+    # Tenta login com senha nova (deve funcionar)
+    response = client.post("/login", data={"username": "changepass@example.com", "password": "senhanova"})
+    assert response.status_code == 200, "Login com senha nova deveria funcionar!"
+    print("Alteração de senha autenticada validada!")

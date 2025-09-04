@@ -79,6 +79,22 @@ def read_me(token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Usuário não encontrado.")
     return user
 
+@router.post("/change-password")
+def change_password(data: schemas.PasswordChange, token: str = Depends(oauth2_scheme), db: Session = Depends(get_db)):
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        user_id = int(payload.get("sub"))
+    except JWTError:
+        raise HTTPException(status_code=401, detail="Token inválido. Faça login novamente.")
+    user = db.query(models.User).filter(models.User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="Usuário não encontrado.")
+    if not verify_password(data.old_password, user.hashed_password):
+        raise HTTPException(status_code=400, detail="Senha atual incorreta.")
+    user.hashed_password = get_password_hash(data.new_password)
+    db.commit()
+    return {"mensagem": "Senha alterada com sucesso!"}
+
 @router.get("/admin", response_model=schemas.UserRead)
 def admin_only(user=Depends(require_admin)):
     return user

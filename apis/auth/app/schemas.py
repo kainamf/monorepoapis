@@ -1,8 +1,11 @@
-from pydantic import BaseModel, EmailStr, ConfigDict
-from pydantic import BaseModel, EmailStr, field_serializer
-from pydantic import ConfigDict
+
+from pydantic import BaseModel, EmailStr, field_serializer, ConfigDict
 from typing import Optional, ClassVar
 from datetime import datetime
+
+class PasswordChange(BaseModel):
+    old_password: str
+    new_password: str
 
 class UserBase(BaseModel):
     name: str

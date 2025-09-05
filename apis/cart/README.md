@@ -42,10 +42,17 @@ pytest -s tests/
 - Adicionar item: `POST /carts/{cart_id}/items`
 - Atualizar item: `PUT /carts/{cart_id}/items/{item_id}`
 - Remover item: `DELETE /carts/{cart_id}/items/{item_id}`
+- Limpar carrinho: `DELETE /carts/{cart_id}/items`
 - Checkout: `POST /carts/{cart_id}/checkout`
+- Listar carrinhos: `GET /carts`
 
 ---
 
 ## Observações
 - O banco usado é SQLite local (`cart.db`)
 - O projeto é modular e pronto para expansão (cupons, relatórios, integração com pagamentos)
+
+## Novas funcionalidades
+- Limpar todos os itens do carrinho com um único endpoint
+- Listar todos os carrinhos existentes
+- Testes automatizados para as novas rotas

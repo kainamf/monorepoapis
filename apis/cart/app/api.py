@@ -11,6 +11,62 @@ def get_db():
         yield db
     finally:
         db.close()
+@router.delete("/carts/{cart_id}/items", response_model=schemas.CartRead)
+def clear_cart(cart_id: int, db: Session = Depends(get_db)):
+    cart = db.query(models.Cart).filter(models.Cart.id == cart_id).first()
+    if not cart:
+        raise HTTPException(status_code=404, detail="Carrinho não encontrado")
+    for item in cart.items:
+        product = db.query(models.Product).filter(models.Product.id == item.product_id).first()
+        product.stock += item.quantity
+        db.delete(item)
+    db.commit()
+    db.refresh(cart)
+    total = 0.0
+    items = []
+    cart_dict = schemas.CartRead.model_validate({
+        "id": cart.id,
+        "user_id": cart.user_id,
+        "items": items,
+        "total": total
+    })
+    return cart_dict
+
+@router.get("/carts", response_model=list[schemas.CartRead])
+def list_carts(db: Session = Depends(get_db)):
+    carts = db.query(models.Cart).all()
+    result = []
+    for cart in carts:
+        total = sum(i.quantity * i.product.price for i in cart.items)
+        items = [
+            schemas.CartItemRead(
+                id=i.id,
+                product_id=i.product_id,
+                quantity=i.quantity,
+                product=schemas.ProductRead(
+                    id=i.product.id,
+                    name=i.product.name,
+                    price=i.product.price,
+                    stock=i.product.stock
+                )
+            ) for i in cart.items
+        ]
+        cart_dict = schemas.CartRead.model_validate({
+            "id": cart.id,
+            "user_id": cart.user_id,
+            "items": items,
+            "total": total
+        })
+        result.append(cart_dict)
+    return result
+router = APIRouter()
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
 
 # CRUD Cupom
 @router.post("/coupons", response_model=schemas.CouponRead)
@@ -55,6 +111,7 @@ def report_products_sold(db: Session = Depends(get_db)):
     result = db.query(models.Product.name, func.sum(models.CartItem.quantity).label("sold")).join(models.CartItem).group_by(models.Product.id).all()
     return [{"product": r[0], "sold": r[1] or 0} for r in result]
 
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from .db import SessionLocal
@@ -68,6 +125,55 @@ def get_db():
         yield db
     finally:
         db.close()
+
+@router.delete("/carts/{cart_id}/items", response_model=schemas.CartRead)
+def clear_cart(cart_id: int, db: Session = Depends(get_db)):
+    cart = db.query(models.Cart).filter(models.Cart.id == cart_id).first()
+    if not cart:
+        raise HTTPException(status_code=404, detail="Carrinho não encontrado")
+    for item in cart.items:
+        product = db.query(models.Product).filter(models.Product.id == item.product_id).first()
+        product.stock += item.quantity
+        db.delete(item)
+    db.commit()
+    db.refresh(cart)
+    total = 0.0
+    items = []
+    cart_dict = schemas.CartRead.model_validate({
+        "id": cart.id,
+        "user_id": cart.user_id,
+        "items": items,
+        "total": total
+    })
+    return cart_dict
+
+@router.get("/carts", response_model=list[schemas.CartRead])
+def list_carts(db: Session = Depends(get_db)):
+    carts = db.query(models.Cart).all()
+    result = []
+    for cart in carts:
+        total = sum(i.quantity * i.product.price for i in cart.items)
+        items = [
+            schemas.CartItemRead(
+                id=i.id,
+                product_id=i.product_id,
+                quantity=i.quantity,
+                product=schemas.ProductRead(
+                    id=i.product.id,
+                    name=i.product.name,
+                    price=i.product.price,
+                    stock=i.product.stock
+                )
+            ) for i in cart.items
+        ]
+        cart_dict = schemas.CartRead.model_validate({
+            "id": cart.id,
+            "user_id": cart.user_id,
+            "items": items,
+            "total": total
+        })
+        result.append(cart_dict)
+    return result
 
 # CRUD Produto
 @router.post("/products", response_model=schemas.ProductRead)

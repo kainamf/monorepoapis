@@ -60,3 +60,34 @@ def test_cart_flow():
     r = client.delete(f"/carts/{cart_id}/items/{item_id}")
     assert r.status_code == 200
     print(f"Item removido: {r.json()}")
+
+def test_clear_cart():
+    print("Testando limpar carrinho...")
+    # Criar produto
+    prod = {"name": "Teclado", "price": 200.0, "stock": 10}
+    r = client.post("/products", json=prod)
+    prod_id = r.json()["id"]
+    # Criar carrinho
+    r = client.post("/carts", params={"user_id": 2})
+    cart_id = r.json()["id"]
+    # Adicionar item
+    r = client.post(f"/carts/{cart_id}/items", json={"product_id": prod_id, "quantity": 5})
+    assert r.status_code == 200
+    # Limpar carrinho
+    r = client.delete(f"/carts/{cart_id}/items")
+    assert r.status_code == 200
+    assert r.json()["items"] == []
+    assert r.json()["total"] == 0.0
+    print(f"Carrinho limpo: {r.json()}")
+
+def test_list_carts():
+    print("Testando listar carrinhos...")
+    # Criar dois carrinhos
+    r1 = client.post("/carts", params={"user_id": 10})
+    r2 = client.post("/carts", params={"user_id": 20})
+    # Listar carrinhos
+    r = client.get("/carts")
+    assert r.status_code == 200
+    carts = r.json()
+    assert len(carts) >= 2
+    print(f"Carrinhos listados: {carts}")
